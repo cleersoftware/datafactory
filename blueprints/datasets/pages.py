@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from urllib.parse import quote
 
@@ -29,7 +30,7 @@ def job(job_id):
         url = url_for(".overview", slug=found["slug"])
         response = make_response("", 200)
         if request.headers.get("HX-Request"):
-            response.headers["HX-Location"] = url
+            response.headers["HX-Trigger"] = json.dumps({"job:done": {"url": url}})
             return response
         return redirect(url)
     template = "datasets/_job.html" if request.headers.get("HX-Request") and not request.headers.get("HX-Boosted") else "datasets/job.html"

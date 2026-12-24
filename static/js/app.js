@@ -47,3 +47,31 @@ document.addEventListener('submit', function (event) {
   event.preventDefault();
   saveCopy(event.target.action, { method: 'POST', body: new URLSearchParams(new FormData(event.target)) });
 });
+
+// Back button: the desktop window has no browser buttons. The app keeps its own trail of pages, because the
+// browser's history can start with a blank page, and nobody should end up there.
+var trail = {
+  read: function () { try { return JSON.parse(sessionStorage.getItem('trail')) || []; } catch (e) { return []; } },
+  write: function (pages) { try { sessionStorage.setItem('trail', JSON.stringify(pages.slice(-50))); } catch (e) { /* Back then goes to the first page */ } },
+  here: function () { return location.pathname + location.search; },
+  forward: function () { var t = this.read(); if (t[t.length - 1] !== this.here()) this.write(t.concat(this.here())); },
+  back: function () { var t = this.read(); if (t[t.length - 2] === this.here()) this.write(t.slice(0, -1)); else this.forward(); }
+};
+(function () {
+  var entry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (entry && entry.type === 'back_forward') trail.back(); else trail.forward();
+})();
+document.addEventListener('htmx:pushedIntoHistory', function () { trail.forward(); });
+window.addEventListener('popstate', function () { trail.back(); });
+window.addEventListener('pageshow', function (event) { if (event.persisted) trail.back(); });
+document.addEventListener('click', function (event) {
+  if (!event.target.closest('[data-back]')) return;
+  if (trail.read().length > 1) history.back();
+  else if (trail.here() !== '/') { trail.write([]); location.replace('/'); }
+});
+
+// A finished dataset takes the place of its "Making..." page, so Back skips that page.
+document.addEventListener('job:done', function (event) {
+  trail.write(trail.read().slice(0, -1));
+  location.replace(event.detail.url);
+});

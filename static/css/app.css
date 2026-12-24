@@ -239,7 +239,7 @@ progress::-webkit-progress-value { background: var(--accent); transition: width 
 progress::-moz-progress-bar { background: var(--accent); }
 
 .with-side { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 48px; align-items: start; }
-.main-col { min-width: 0; display: grid; gap: 18px; }
+.main-col { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }   /* minmax: wide tables scroll, they never stretch the page */
 .side { position: sticky; top: 84px; max-height: calc(100vh - 110px); overflow-y: auto; font-size: 13px; }
 .side a { display: flex; justify-content: space-between; padding: 3px 0; }
 .side a:hover { text-decoration: none; }
@@ -321,12 +321,14 @@ floor-plan { display: grid; gap: 20px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .note { color: var(--danger); font-size: 13px; margin-bottom: 16px; }
 .result-bar form { display: flex; }
-/* light/dark button, always in the top right corner */
-.theme-toggle { position: fixed; top: calc((var(--lk-top-h) - 36px) / 2); right: 14px; z-index: 901; width: 36px; height: 36px; padding: 0; background: none; color: var(--muted); }
-.theme-toggle:hover { background: none; color: var(--accent); }
+/* back on the left, light/dark on the right: always in reach, also on a narrow window */
+.corner { position: fixed; top: calc((var(--lk-top-h) - 36px) / 2); z-index: 901; width: 36px; height: 36px; padding: 0; background: none; color: var(--muted); }
+.corner:hover { background: none; color: var(--accent); }
+.back { left: 10px; } .theme-toggle { right: 14px; }
 .theme-toggle .to-dark { display: var(--moon); } .theme-toggle .to-light { display: var(--sun); }
-top-menu .lk-top-bar { padding-right: 60px; }
+top-menu .lk-top-bar { padding-right: 60px; padding-left: 52px; }
 
 /* Lombik shows menus with one rule for .lk-shown and :popover-open together. Safari before 17 doesn't know the
    second one and then skips both, so the menu opens but can't be seen. This says it again without it. */
 .lk-panel.lk-shown { display: flex; flex-direction: column; gap: 2px; }
+.form-error, .empty, .lead, h1 { overflow-wrap: anywhere; }   /* long names wrap instead of widening the page */
