@@ -153,7 +153,7 @@ dl.details dd { margin: 0; }
 }
 
 
-/* ---------------------------------------------------------------- cleerlab */
+/* ---------------------------------------------------------------- datafactory */
 :focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
 [hidden] { display: none !important; }
 h2 { margin: 0; } h3 { font-size: 14px; font-weight: 400; margin: 0; } p { margin: 0; }

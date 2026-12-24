@@ -92,7 +92,7 @@ def all_datasets():
 def one(slug):
     found = info(path_of(slug))
     if not found:
-        abort(404, "That file is not a Cleer Lab dataset.")
+        abort(404, "That file is not a Data factory dataset.")
     return found
 
 

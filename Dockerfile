@@ -2,7 +2,7 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    CLEERLAB_HOME=/data
+    DATAFACTORY_HOME=/data
 
 WORKDIR /app
 COPY requirements.txt .

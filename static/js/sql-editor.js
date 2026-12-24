@@ -29,7 +29,7 @@
       if (this.ready) return;
       this.ready = true;
       var self = this, area = this.querySelector('textarea[name=sql]'), code = this.querySelector('.editor code'), form = area.form;
-      var draft = 'cleerlab-draft-' + this.getAttribute('store');
+      var draft = 'datafactory-draft-' + this.getAttribute('store');
       if (!this.hasAttribute('fresh')) area.value = load(draft, area.value);
 
       function refresh() {
@@ -60,7 +60,7 @@
 
       var list = this.querySelector('[data-history-list]') || document.querySelector('[data-history-list]');
       function history() {
-        var all = load('cleerlab-history', []);
+        var all = load('datafactory-history', []);
         list.textContent = '';
         if (!all.length) { var none = document.createElement('p'); none.textContent = 'Queries you run show up here.'; list.appendChild(none); }
         all.forEach(function (sql) {
@@ -74,7 +74,7 @@
       }
       form.addEventListener('submit', function () {
         var sql = area.value.trim();
-        if (sql) save('cleerlab-history', [sql].concat(load('cleerlab-history', []).filter(function (q) { return q !== sql; })).slice(0, 15));
+        if (sql) save('datafactory-history', [sql].concat(load('datafactory-history', []).filter(function (q) { return q !== sql; })).slice(0, 15));
         history();
       });
       history();

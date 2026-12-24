@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 # Everything the app writes (datasets, app.db, the secret key) goes here. The desktop app points it at your home folder.
-HOME = Path(os.getenv("CLEERLAB_HOME") or ROOT / "instance").resolve()
+HOME = Path(os.getenv("DATAFACTORY_HOME") or ROOT / "instance").resolve()
 
 
 def env(name, default=None):
@@ -157,7 +157,7 @@ def load(app, name=None):
         RESEND_API_KEY=env("RESEND_API_KEY"),
 
         # Accounts
-        ALLOW_REGISTRATION=env_bool("ALLOW_REGISTRATION", name == "test"),  # Cleer Lab needs no accounts
+        ALLOW_REGISTRATION=env_bool("ALLOW_REGISTRATION", name == "test"),  # Data factory needs no accounts
 
         TESTING=name == "test",
     )

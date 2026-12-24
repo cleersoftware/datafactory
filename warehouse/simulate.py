@@ -1169,7 +1169,7 @@ class Simulation:
                             WHERE t.to_location = inventory.location_code AND t.item_id = inventory.item_id) WHERE last_movement_at IS NULL""")
         for name in schema.VIEWS:
             self.con.execute(schema.view_sql(name))
-        info = {"name": cfg.name, "generator": f"Cleer Lab {VERSION}", "settings": json.dumps(cfg.to_dict()),
+        info = {"name": cfg.name, "generator": f"Data factory {VERSION}", "settings": json.dumps(cfg.to_dict()),
                 "first_day": self.day_name(0), "last_moment": self.stamp(self.now), "created_at": datetime.now().isoformat(" ", "seconds")}
         for t in schema.TABLES:
             if t.name != "dataset_info":

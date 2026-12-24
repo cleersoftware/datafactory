@@ -1,11 +1,11 @@
-"""Cleer Lab as a desktop app: the same pages in a window of their own.
+"""Data factory as a desktop app: the same pages in a window of their own.
 
     pip install -r requirements-desktop.txt
-    python desktop/cleerlab.py              a window
-    python desktop/cleerlab.py --browser    your normal browser instead
+    python desktop/datafactory.py              a window
+    python desktop/datafactory.py --browser    your normal browser instead
 
 While it is open, Python and other programs can read the data from http://127.0.0.1:8765/api/...
-Datasets are kept in the "Cleer Lab" folder in your home folder, so they survive updates.
+Datasets are kept in the "Data factory" folder in your home folder, so they survive updates.
 """
 import os
 import socket
@@ -60,10 +60,10 @@ def is_running(url):
 
 
 def main():
-    home = Path(os.environ.setdefault("CLEERLAB_HOME", str(Path.home() / "Cleer Lab")))
+    home = Path(os.environ.setdefault("DATAFACTORY_HOME", str(Path.home() / "Data factory")))
     home.mkdir(parents=True, exist_ok=True)
     if sys.stdout is None or sys.stderr is None:                 # windowed builds have no terminal
-        sys.stdout = sys.stderr = open(home / "cleerlab.log", "a", buffering=1, encoding="utf-8")
+        sys.stdout = sys.stderr = open(home / "datafactory.log", "a", buffering=1, encoding="utf-8")
     os.environ["APP_ENV"] = "development"                        # one person, this computer only
     os.environ.pop("DATABASE_URL", None)
     os.chdir(ROOT)
@@ -82,7 +82,7 @@ def main():
     url = f"http://127.0.0.1:{port}/"
     server = make_server("127.0.0.1", port, app, threaded=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    print(f"Cleer Lab is running at {url}", flush=True)
+    print(f"Data factory is running at {url}", flush=True)
 
     window = None
     if in_window:
@@ -91,7 +91,7 @@ def main():
 
             app.config["DOWNLOADS_DIR"] = str(downloads_folder())
             webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
-            window = webview.create_window("Cleer Lab", url, width=1360, height=900, min_size=(420, 560))
+            window = webview.create_window("Data factory", url, width=1360, height=900, min_size=(420, 560))
             # A profile folder of its own keeps drafts and query history between starts.
             webview.start(private_mode=False, storage_path=str(home / "window"))
         except Exception as problem:                             # no web view on this computer: the browser does the same job
@@ -105,7 +105,7 @@ def main():
         finished = threading.Event()
         app.config["QUIT"] = lambda: threading.Timer(.5, finished.set).start()   # Settings > Quit, once the reply is sent
         webbrowser.open(url)
-        print("Settings > Quit Cleer Lab stops it, or press Ctrl+C here.", flush=True)
+        print("Settings > Quit Data factory stops it, or press Ctrl+C here.", flush=True)
         try:
             finished.wait()
         except KeyboardInterrupt:

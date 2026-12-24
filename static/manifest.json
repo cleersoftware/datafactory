@@ -1,6 +1,6 @@
 {
-  "name": "Cleer Lab",
-  "short_name": "Cleer Lab",
+  "name": "Data factory",
+  "short_name": "Data factory",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f9f9f8",

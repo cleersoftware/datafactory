@@ -30,9 +30,9 @@ curl -fsSL https://raw.githubusercontent.com/cleersoftware/datafactory/main/inst
 irm https://raw.githubusercontent.com/cleersoftware/datafactory/main/install.ps1 | iex
 ```
 
-That downloads the latest release and gives you a data factory icon. You don't need Python or administrator rights. Run the same line again to update. Your datasets stay in the `datafactory` folder in your home folder.
+That downloads the latest release and gives you a data factory icon. You don't need Python or administrator rights. Run the same line again to update. Your datasets stay in the `Data factory` folder in your home folder.
 
-To remove it, use `curl -fsSL <the same link> | sh -s -- --uninstall`, or on Windows `$env:CLEERLAB_UNINSTALL = 1` followed by the install line.
+To remove it, use `curl -fsSL <the same link> | sh -s -- --uninstall`, or on Windows `$env:DATAFACTORY_UNINSTALL = 1` followed by the install line.
 
 While the app is open, other programs can read the data at http://127.0.0.1:8765/api/. The Connect page shows how.
 

@@ -58,4 +58,4 @@ def quit():
     """Only for the desktop app in browser mode: there is no window to close, so the page offers this."""
     stop = current_app.config.get("QUIT") or abort(404)
     stop()
-    return "Cleer Lab has stopped. You can close this tab."
+    return "Data factory has stopped. You can close this tab."
