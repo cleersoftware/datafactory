@@ -16,14 +16,14 @@ document.addEventListener('click', function (event) {
   }
 });
 
-// Settings > theme. The app keeps it, so the next page has the right colours straight away.
+// Light/dark button. Until someone presses it, the computer's own setting decides. The app keeps the choice.
 document.addEventListener('click', function (event) {
-  var button = event.target.closest('[data-theme-choice]');
-  if (!button) return;
-  var theme = button.getAttribute('data-theme-choice'), root = document.documentElement;
-  if (theme) root.setAttribute('data-theme', theme); else root.removeAttribute('data-theme');
-fetch('/theme', { method: 'POST', headers: { 'X-CSRFToken': csrf() }, body: new URLSearchParams({ theme: theme }) });
-  document.querySelectorAll('[data-theme-choice]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); });
+  if (!event.target.closest('[data-theme-toggle]')) return;
+  var root = document.documentElement, now = root.getAttribute('data-theme');
+  if (!now) now = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  var theme = now === 'dark' ? 'light' : 'dark';
+  root.setAttribute('data-theme', theme);
+  fetch('/theme', { method: 'POST', headers: { 'X-CSRFToken': csrf() }, body: new URLSearchParams({ theme: theme }) });
   // Charts and floor plans read their colours when they draw.
   document.querySelectorAll('bar-chart, line-chart, floor-plan').forEach(function (el) { if (el.draw) el.draw(); });
 });

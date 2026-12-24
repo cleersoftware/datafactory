@@ -7,6 +7,7 @@
  * variables from lombik.css, e.g.  :root { --lk-accent: #ff6b5a; }
  */
 :root {
+  --moon: flex; --sun: none;   /* which icon the theme button shows */
   color-scheme: light dark;
   --bg: #f9f9f8;
   --surface: #ffffff;
@@ -38,18 +39,18 @@
   --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
 }
 
-/* Dark. Settings > Dark puts data-theme on <html>; without a choice the computer decides.
+/* Dark. The theme button puts data-theme on <html>; without a choice the computer decides.
    The same list twice, because CSS can't share it between a media query and a selector: keep them equal. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1c1b1a; --surface: #242321; --text: #e6e4e1; --muted: #8e8a86; --line: #302e2c; --line-strong: #45423f; --accent: #ff7a6a; --accent-strong: #ff8b7d; --accent-ink: #e6e4e1; --danger: #ff8170; --pastel-ok: #23382b; --pastel-warn: #3d3420; --pastel-bad: #43241f; --pastel-info: #2d2b29;
+    --moon: none; --sun: flex; --bg: #1c1b1a; --surface: #242321; --text: #e6e4e1; --muted: #8e8a86; --line: #302e2c; --line-strong: #45423f; --accent: #ff7a6a; --accent-strong: #ff8b7d; --accent-ink: #e6e4e1; --danger: #ff8170; --pastel-ok: #23382b; --pastel-warn: #3d3420; --pastel-bad: #43241f; --pastel-info: #2d2b29;
     --zone-pallet: #ee7261; --zone-shelving: #a07bc8; --zone-chilled: #23ab97; --zone-hazmat: #a07818; --scale-1: #5a2e27; --scale-2: #8a4034; --scale-3: #c25a4a; --scale-4: #f08a7b; --scale-5: #fcd3cb; --lk-chart-1: #ee7261; --lk-chart-2: #a07bc8; --lk-chart-3: #23ab97; --lk-chart-4: #a07818; --cell-empty: #2d2b29; --cell-blocked: #6b6661;
     --lk-fg: #e6e4e1; --lk-line: #302e2c; --lk-hover: #2c2a28; --lk-active: #3a2a27; --lk-accent: #ff7a6a; --lk-backdrop: rgb(0 0 0 / .5);
     --lk-shadow: 0 0 0 1px #302e2c, 0 16px 32px -22px rgb(0 0 0 / .6); --lk-chart-5: #4a4744; --lk-chart-6: #c9c5c0;
   }
 }
 :root[data-theme="dark"] {
-    --bg: #1c1b1a; --surface: #242321; --text: #e6e4e1; --muted: #8e8a86; --line: #302e2c; --line-strong: #45423f; --accent: #ff7a6a; --accent-strong: #ff8b7d; --accent-ink: #e6e4e1; --danger: #ff8170; --pastel-ok: #23382b; --pastel-warn: #3d3420; --pastel-bad: #43241f; --pastel-info: #2d2b29;
+    --moon: none; --sun: flex; --bg: #1c1b1a; --surface: #242321; --text: #e6e4e1; --muted: #8e8a86; --line: #302e2c; --line-strong: #45423f; --accent: #ff7a6a; --accent-strong: #ff8b7d; --accent-ink: #e6e4e1; --danger: #ff8170; --pastel-ok: #23382b; --pastel-warn: #3d3420; --pastel-bad: #43241f; --pastel-info: #2d2b29;
     --zone-pallet: #ee7261; --zone-shelving: #a07bc8; --zone-chilled: #23ab97; --zone-hazmat: #a07818; --scale-1: #5a2e27; --scale-2: #8a4034; --scale-3: #c25a4a; --scale-4: #f08a7b; --scale-5: #fcd3cb; --lk-chart-1: #ee7261; --lk-chart-2: #a07bc8; --lk-chart-3: #23ab97; --lk-chart-4: #a07818; --cell-empty: #2d2b29; --cell-blocked: #6b6661;
     --lk-fg: #e6e4e1; --lk-line: #302e2c; --lk-hover: #2c2a28; --lk-active: #3a2a27; --lk-accent: #ff7a6a; --lk-backdrop: rgb(0 0 0 / .5);
     --lk-shadow: 0 0 0 1px #302e2c, 0 16px 32px -22px rgb(0 0 0 / .6); --lk-chart-5: #4a4744; --lk-chart-6: #c9c5c0;
@@ -320,5 +321,12 @@ floor-plan { display: grid; gap: 20px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .note { color: var(--danger); font-size: 13px; margin-bottom: 16px; }
 .result-bar form { display: flex; }
-.settings p { text-align: left; padding: 6px 10px 2px; font-size: 12px; }
-.settings [aria-pressed="true"]::after { content: "✓"; margin-left: auto; color: var(--accent); }
+/* light/dark button, always in the top right corner */
+.theme-toggle { position: fixed; top: calc((var(--lk-top-h) - 36px) / 2); right: 14px; z-index: 901; width: 36px; height: 36px; padding: 0; background: none; color: var(--muted); }
+.theme-toggle:hover { background: none; color: var(--accent); }
+.theme-toggle .to-dark { display: var(--moon); } .theme-toggle .to-light { display: var(--sun); }
+top-menu .lk-top-bar { padding-right: 60px; }
+
+/* Lombik shows menus with one rule for .lk-shown and :popover-open together. Safari before 17 doesn't know the
+   second one and then skips both, so the menu opens but can't be seen. This says it again without it. */
+.lk-panel.lk-shown { display: flex; flex-direction: column; gap: 2px; }

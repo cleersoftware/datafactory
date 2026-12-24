@@ -128,7 +128,7 @@ def export_file(slug, kind, writer):
 
 
 def theme(choice=None):
-    """The theme picked in Settings: light, dark or None for the computer's own. Pass a choice to keep it."""
+    """The theme picked with the button: light, dark or None for the computer's own. Pass a choice to keep it."""
     file = Path(current_app.config["SETTINGS_DIR"]) / "theme"
     if choice is not None:
         file.write_text(choice, encoding="utf-8")

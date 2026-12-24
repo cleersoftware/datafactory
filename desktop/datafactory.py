@@ -103,9 +103,9 @@ def main():
             server.shutdown()
             return
         finished = threading.Event()
-        app.config["QUIT"] = lambda: threading.Timer(.5, finished.set).start()   # Settings > Quit, once the reply is sent
+        app.config["QUIT"] = lambda: threading.Timer(.5, finished.set).start()   # the Quit button, once the reply is sent
         webbrowser.open(url)
-        print("Settings > Quit Data factory stops it, or press Ctrl+C here.", flush=True)
+        print("Quit at the bottom of the page stops it, or press Ctrl+C here.", flush=True)
         try:
             finished.wait()
         except KeyboardInterrupt:

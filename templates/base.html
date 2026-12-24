@@ -32,23 +32,11 @@
         {% if job_running %}
         <a href="{{ url_for('datasets_bp.job', job_id=job_running.id) }}" icon="activity" end>Making {{ job_running.name }}</a>
         {% endif %}
-        <drop-down end align="end">
-            <button type="button" icon="settings">Settings</button>
-            <div class="settings">
-                <p>Theme</p>
-                {% for value, text, icon in [("light", "Light", "sun"), ("dark", "Dark", "moon"), ("", "Same as computer", "dashboard")] %}
-                <button type="button" data-theme-choice="{{ value }}" aria-pressed="{{ 'true' if (theme or '') == value else 'false' }}" icon="{{ icon }}">{{ text }}</button>
-                {% endfor %}
-                {% if can_quit %}
-                <hr>
-                <form method="post" action="{{ url_for('core_bp.quit') }}" hx-boost="false">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button class="quiet" icon="close">Quit Data factory</button>
-                </form>
-                {% endif %}
-            </div>
-        </drop-down>
     </top-menu>
+    {# Outside the menu, so it stays in the corner when the menu folds up on a narrow window. #}
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch between light and dark" title="Switch between light and dark">
+        <span class="to-dark" icon="moon"></span><span class="to-light" icon="sun"></span>
+    </button>
     {% endblock %}
 
     <main id="main">
@@ -56,6 +44,12 @@
     </main>
     <footer class="site-footer">
         <p>Every company, person and product in here is made up. Built with <a href="https://pypi.org/project/lombik/" rel="noopener">Lombik</a>. MIT licensed.</p>
+        {% if can_quit %}
+        <form method="post" action="{{ url_for('core_bp.quit') }}" hx-boost="false">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="quiet">Quit {{ app_name }}</button>
+        </form>
+        {% endif %}
     </footer>
 
     {# Flashed messages become toasts (lombik.js). HTMX responses can send them too. #}
