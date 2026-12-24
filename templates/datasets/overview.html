@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ d.name }}{% endblock %}
+{% block content %}
+{% set tab = "overview" %}{% include "datasets/_head.html" %}
+{% set s = d.settings %}
+<p class="lead">From {{ d.first_day }} until {{ d.last_moment[:16] }}, {{ d.rows.clients }} clients kept {{ d.rows["items"] | number }} SKUs here.
+    The crew shipped {{ facts.shipped | number }} orders, {{ facts.on_time }}% of them on time, and {{ facts.open_orders | number }} are still open.
+    The usable reserve racking is {{ (facts.full or 0) | int }}% full, with {{ facts.open_aisles }} of {{ d.rows.aisles }} aisles open.{% if d.rows["items"] < s.skus %} You asked for {{ s.skus | number }} SKUs, but the pick locations ran out.{% endif %}</p>
+
+<div class="two">
+    <section>
+        <h2>Orders received per {{ "week" if weekly else "day" }}</h2>
+        {{ chart("line", orders, height=230) }}
+    </section>
+    <section>
+        <h2>Transactions by type</h2>
+        {{ chart("bar", types, height=230) }}
+    </section>
+</div>
+
+<section>
+    <h2>What's inside</h2>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>Table</th><th class="num">Rows</th><th>About</th></tr></thead>
+        <tbody>
+        {% for t in tables if t.name != "dataset_info" %}
+        <tr><td><a class="strong" href="{{ url_for('.table', slug=d.slug, name=t.name) }}">{{ t.name }}</a></td><td class="num">{{ d.rows[t.name] | number }}</td><td>{{ t.about }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="recipe">
+    <h2>Make it again</h2>
+    <p>Seed {{ s.seed }} with these settings always gives this data. Hand someone the command, or change the settings and make a variation.</p>
+    <pre><code>python -m warehouse make practice.sqlite3 --seed {{ s.seed }} --start-date {{ s.start_date }} --days {{ s.days }} --aisles {{ s.aisles }} --bins-per-aisle {{ s.bins_per_aisle }} --levels {{ s.levels }} --skus {{ s.skus }} --clients {{ s.clients }} --orders-per-day {{ s.orders_per_day }} --blocked-pct {{ s.blocked_pct }} --fill-pct {{ s.fill_pct }} --growth-pct {{ s.growth_pct }} --staffing {{ s.staffing }} --mistakes {{ s.mistakes }}{% if s.messy %} --messy{% endif %}</code></pre>
+    {% if s.aisle_plan or not s.irregular_aisles or not s.seasonality %}<p>This one also has a custom layout or season setting, which the command leaves out. Use the button to copy everything.</p>{% endif %}
+    <div class="row-actions">
+        <a role="button" class="primary" href="{{ url_for('core_bp.home', like=d.slug) }}">Use these settings</a>
+        <button type="button" class="quiet danger" data-open="delete">Delete dataset</button>
+    </div>
+</section>
+
+<dialog id="delete">
+    <h2>Delete {{ d.name }}?</h2>
+    <p>The file is removed from this computer. You can make it again with the same settings.</p>
+    <form method="post" action="{{ url_for('.delete', slug=d.slug) }}" class="row-actions">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="primary danger">Delete dataset</button>
+        <button type="button" class="quiet" data-close>Keep it</button>
+    </form>
+</dialog>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Floor plan of {{ d.name }}{% endblock %}
+{% block content %}
+{% set tab = "map" %}{% include "datasets/_head.html" %}
+<floor-plan src="{{ url_for('.map_data', slug=d.slug) }}" location-url="{{ url_for('.location', slug=d.slug, code='CODE') }}">
+    <form class="map-controls" hx-boost="false">
+        <fieldset class="switch">
+            <legend>Colour by</legend>
+            {% for v, text in [("picks", "Picks"), ("fill", "Stock"), ("zone", "Zone"), ("blocked", "Blocked")] %}
+            <label><input type="radio" name="mode" value="{{ v }}" {% if loop.first %}checked{% endif %}><span>{{ text }}</span></label>
+            {% endfor %}
+        </fieldset>
+        <div class="field inline"><label for="level">Level</label>
+            <select id="level" name="level"><option value="0">All levels</option>{% for n in range(1, levels + 1) %}<option value="{{ n }}">{{ n }}{% if n == 1 %} (floor){% endif %}</option>{% endfor %}</select></div>
+        <div class="field inline"><label for="find">Go to location</label>
+            <input id="find" name="find" placeholder="001-01-0009" autocomplete="off" size="13"></div>
+    </form>
+    <div class="map-legend" aria-live="polite"></div>
+    <div class="map-canvas"><canvas class="top" role="img" aria-label="Floor plan from above. Type a code in Go to location to open one location."></canvas></div>
+    <h2 class="front-title"></h2>
+    <div class="map-canvas scroll"><canvas class="front" role="img" aria-label="Front view of one aisle"></canvas></div>
+    <output class="map-tip" hidden></output>
+</floor-plan>
+<div id="location" aria-live="polite"></div>
+{% endblock %}

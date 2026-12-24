@@ -1,0 +1,24 @@
+{% if not result.success %}
+<p class="form-error" role="alert">{{ result.message }}</p>
+{% else %}
+{% set rows = result.data.rows %}
+<div class="result-bar">
+    <span>{% if result.data.more %}First {{ rows | length | number }} rows{% else %}{{ rows | length | number }} {{ "row" | pluralize(rows | length) }}{% endif %} in {{ "%.2f" % result.data.seconds }} s</span>
+    <form method="post" action="{{ url_for('.sql_csv', slug=slug) }}" hx-boost="false">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><textarea name="sql" hidden>{{ sql }}</textarea>
+        <button class="quiet" icon="download">All rows as CSV</button>
+    </form>
+    <button type="button" class="quiet" data-copy="import pandas as pd&#10;&#10;df = pd.read_csv(&quot;{{ request.host_url }}api/{{ slug }}/query.csv?sql={{ quote(sql.strip(), safe='') }}&quot;)&#10;print(df)" icon="file">Copy as pandas</button>
+</div>
+{% if chart_data %}
+<details class="result-chart"><summary>Chart: {{ chart_data.title }}</summary>{{ chart(chart_data.kind, chart_data.data, height=240) }}</details>
+{% endif %}
+{% if rows %}
+<div class="scroll data tall" tabindex="0" role="region" aria-label="Result">
+<table>
+    <thead><tr>{% for c in result.data.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in rows %}<tr>{% for v in r %}<td {% if v is number %}class="num"{% endif %}>{% if v is none %}<span class="null">empty</span>{% else %}{{ v | string | truncate(300) }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+</div>
+{% else %}<p class="empty">The query ran and found no rows. The columns would be {{ result.data.columns | join(", ") }}.</p>{% endif %}
+{% endif %}

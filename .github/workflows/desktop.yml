@@ -1,0 +1,66 @@
+# Push a tag like v1.0.0: this builds the desktop app for every system and publishes them as one release.
+# install.sh and install.ps1 download from the latest release. Needs no secrets.
+# "Run workflow" on the Actions page builds without publishing, for testing.
+name: Desktop app
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: CleerLab-windows.zip }
+          - { os: macos-15, name: CleerLab-macos-arm64.zip }
+          - { os: macos-15-intel, name: CleerLab-macos-intel.zip }
+          - { os: ubuntu-22.04, name: CleerLab-linux.tar.gz }   # an older system, so it also runs on older Linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-desktop.txt
+      - run: pyinstaller --noconfirm desktop/cleerlab.spec
+      - name: Start it once
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            macOS) app=dist/CleerLab.app/Contents/MacOS/CleerLab ;;
+            Windows) app=dist/CleerLab/CleerLab.exe ;;
+            *) app=dist/CleerLab/CleerLab ;;
+          esac
+          "$app" --browser & pid=$!
+          curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8765/ -o /dev/null
+          kill $pid || true
+      - if: runner.os == 'Windows'
+        run: Compress-Archive -Path dist/CleerLab -DestinationPath ${{ matrix.name }}
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/CleerLab.app ${{ matrix.name }}
+      - if: runner.os == 'Linux'
+        run: tar -czf ${{ matrix.name }} -C dist CleerLab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.name }}
+
+  release:
+    needs: build          # only when every system worked, so an installer never finds half a release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" files/* --title "Cleer Lab $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

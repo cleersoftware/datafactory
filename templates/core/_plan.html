@@ -1,0 +1,60 @@
+{# The live floor plan: docks at the bottom, aisles going up. Drawn on the server, so it is always what you will get. #}
+{% set n = plan.aisles | length %}
+{% set W = n * 44 + 20 %}
+{% set H = 300 %}
+{% set scale = H / plan.last %}
+<input type="hidden" name="plan_for" value="{{ plan.key }}">
+<figure class="plan">
+    <svg viewBox="0 0 {{ W }} 372" role="img" aria-label="Floor plan with {{ n }} aisles and {{ plan.locations | number }} locations" preserveAspectRatio="xMidYMax meet">
+        {% for a in plan.aisles %}
+        {% set x = 10 + loop.index0 * 44 %}
+        {% set top = H - a.last_bin * scale + 6 %}
+        {% set height = (a.last_bin - a.first_bin + 1) * scale %}
+        {% set bays = [1, ((a.last_bin - a.first_bin + 1) / 6) | round | int] | max %}
+        <g class="aisle zone-{{ a.zone | lower }}{% if not a.is_open %} closed{% endif %}">
+            <title>Aisle {{ a.aisle }}, {{ a.zone | lower }}{% if not a.is_open %}, closed{% endif %}: bins {{ a.first_bin }} to {{ a.last_bin }}, {{ a.levels }} levels</title>
+            {% for side in [x, x + 27] %}
+            <rect x="{{ side }}" y="{{ top | round(1) }}" width="13" height="{{ height | round(1) }}"/>
+            {% if bays <= 60 %}<path d="{% for b in range(1, bays) %}M{{ side }} {{ (top + b * height / bays) | round(1) }}h13{% endfor %}"/>{% endif %}
+            {% endfor %}
+            {% if n <= 24 or loop.index0 % 2 == 0 %}<text x="{{ x + 20 }}" y="324">{{ "%03d" % a.aisle }}</text>{% endif %}
+        </g>
+        {% endfor %}
+        <g class="docks">
+            {% for d in range(4) %}<rect x="{{ (10 + d * (W * 0.42 / 4)) | round(1) }}" y="342" width="{{ (W * 0.42 / 4 - 6) | round(1) }}" height="8"/>{% endfor %}
+            {% for d in range(4) %}<rect class="out" x="{{ (W * 0.54 + d * (W * 0.42 / 4)) | round(1) }}" y="342" width="{{ (W * 0.42 / 4 - 6) | round(1) }}" height="8"/>{% endfor %}
+            <text x="10" y="367" class="start">Goods in</text><text x="{{ W - 10 }}" y="367" class="end">Goods out</text>
+        </g>
+    </svg>
+    <figcaption>
+        <ul class="legend">
+            {% for zone in zones if plan.aisles | selectattr("zone", "equalto", zone) | list %}<li class="zone-{{ zone | lower }}">{{ zone | capitalize }}</li>{% endfor %}
+            {% if plan.open < n %}<li class="closed">Closed</li>{% endif %}
+        </ul>
+    </figcaption>
+</figure>
+<p class="estimate"><strong>{{ plan.locations | number }}</strong> locations and about <strong>{{ plan.estimate.transactions | number }}</strong> transactions.
+    Roughly {{ plan.estimate.megabytes | number }} MB, {% if plan.estimate.seconds < 90 %}{{ plan.estimate.seconds }} seconds{% else %}{{ (plan.estimate.seconds / 60) | round | int }} minutes{% endif %} to make.</p>
+{% if plan.room %}<p class="note">{{ cfg.skus | number }} SKUs won't all fit: each needs its own pick location, and this building has room for roughly {{ plan.room | number }}. Add aisles, bins or shelving, or you get fewer SKUs.</p>{% endif %}
+
+<details class="aisle-editor" {% if plan.changed %}open{% endif %} hx-post="{{ url_for('core_bp.preview') }}" hx-trigger="change" hx-target="#plan" hx-include="closest form" hx-push-url="false" hx-sync="this:replace">
+    <summary>Edit aisles one by one</summary>
+    <div class="scroll">
+    <table>
+        <thead><tr><th>Aisle</th><th>Open</th><th>Zone</th><th>First bin</th><th>Last bin</th><th>Levels</th></tr></thead>
+        <tbody>
+        {% for a in plan.aisles %}
+        {% set k = "a%d" % a.aisle %}
+        <tr>
+            <th scope="row">{{ "%03d" % a.aisle }}</th>
+            <td><input type="checkbox" id="{{ k }}_open" name="{{ k }}_open" value="1" {% if a.is_open %}checked{% endif %} aria-label="Aisle {{ a.aisle }} is open"></td>
+            <td><select id="{{ k }}_zone" name="{{ k }}_zone" aria-label="Zone of aisle {{ a.aisle }}">{% for z in zones %}<option value="{{ z }}" {% if z == a.zone %}selected{% endif %}>{{ z | capitalize }}</option>{% endfor %}</select></td>
+            <td><input type="number" id="{{ k }}_first" name="{{ k }}_first" value="{{ a.first_bin }}" min="1" max="9998" required aria-label="First bin of aisle {{ a.aisle }}"></td>
+            <td><input type="number" id="{{ k }}_last" name="{{ k }}_last" value="{{ a.last_bin }}" min="2" max="9999" required aria-label="Last bin of aisle {{ a.aisle }}"></td>
+            <td><input type="number" id="{{ k }}_levels" name="{{ k }}_levels" value="{{ a.levels }}" min="2" max="10" required aria-label="Levels of aisle {{ a.aisle }}"></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</details>

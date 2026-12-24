@@ -1,0 +1,10 @@
+USER_ROLES = ("user", "admin", "superuser")
+ADMIN_ROLES = ("admin", "superuser")
+USER_STATUSES = ("active", "inactive", "deleted")
+
+PASSWORD_MIN_LENGTH = 10
+PASSWORD_MAX_LENGTH = 128
+PASSWORD_LOCKOUT_ATTEMPTS = 5
+PASSWORD_LOCKOUT_MINUTES = 15
+RESET_TOKEN_MINUTES = 30
+DELETE_GRACE_DAYS = 30

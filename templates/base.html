@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en"{% if theme %} data-theme="{{ theme }}"{% endif %}>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+    <title>{% block title %}{% endblock %} · {{ app_name }}</title>
+    <link rel="icon" href="{{ url_for('static', filename='icons/icon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ url_for('static', filename='icons/favicon.ico') }}" sizes="48x48">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon_192x192.png') }}">
+    <link rel="manifest" href="/manifest.json">
+
+    <script src="{{ url_for('static', filename='lombik/htmx.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='lombik/lombik.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='lombik/charts.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='lombik/lombik.css') }}">
+
+    {# Your styles and scripts. Replace app.css with Tailwind, Pico, your own... #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/floor-plan.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/sql-editor.js') }}" defer></script>
+    {% block head %}{% endblock %}
+</head>
+<body hx-boost="true">
+    {% block nav %}
+    <top-menu brand="{{ app_name }}" logo="{{ url_for('static', filename='icons/icon.svg') }}" href="{{ url_for('core_bp.home') }}">
+        <a href="{{ url_for('core_bp.home') }}" icon="plus">New dataset</a>
+        <a href="{{ url_for('datasets_bp.index') }}" icon="database">Datasets</a>
+        <!-- LOMBIK:NAV -->
+        {% if job_running %}
+        <a href="{{ url_for('datasets_bp.job', job_id=job_running.id) }}" icon="activity" end>Making {{ job_running.name }}</a>
+        {% endif %}
+        <drop-down end align="end">
+            <button type="button" icon="settings">Settings</button>
+            <div class="settings">
+                <p>Theme</p>
+                {% for value, text, icon in [("light", "Light", "sun"), ("dark", "Dark", "moon"), ("", "Same as computer", "dashboard")] %}
+                <button type="button" data-theme-choice="{{ value }}" aria-pressed="{{ 'true' if (theme or '') == value else 'false' }}" icon="{{ icon }}">{{ text }}</button>
+                {% endfor %}
+                {% if can_quit %}
+                <hr>
+                <form method="post" action="{{ url_for('core_bp.quit') }}" hx-boost="false">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="quiet" icon="close">Quit Cleer Lab</button>
+                </form>
+                {% endif %}
+            </div>
+        </drop-down>
+    </top-menu>
+    {% endblock %}
+
+    <main id="main">
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+        <p>Every company, person and product in here is made up. Built with <a href="https://pypi.org/project/lombik/" rel="noopener">Lombik</a>. MIT licensed.</p>
+    </footer>
+
+    {# Flashed messages become toasts (lombik.js). HTMX responses can send them too. #}
+    <div id="toasts" class="lk-toasts" aria-live="polite">
+        {% for kind, message in get_flashed_messages(with_categories=true) %}
+        <output class="lk-toast" data-kind="{{ kind }}">{{ message }}</output>
+        {% endfor %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}SQL on {{ d.name }}{% endblock %}
+{% block content %}
+{% set tab = "sql" %}{% include "datasets/_head.html" %}
+<sql-editor class="with-side" store="{{ d.slug }}" {% if request.args.sql %}fresh{% endif %}>
+    <nav class="side schema" aria-label="Tables and columns">
+        <p class="side-help">Click a name to insert it.</p>
+        {% for t in tables %}
+        <details><summary>{{ t.name }}</summary>
+            <button type="button" data-insert="{{ t.name }}">Insert {{ t.name }}</button>
+            {% for c in t.columns %}<button type="button" data-insert="{{ c.name }}" title="{{ c.about }}">{{ c.name }}</button>{% endfor %}
+        </details>
+        {% endfor %}
+        <h2>Views</h2>
+        {% for v, cols in views.items() %}
+        <details><summary>{{ v }}</summary>
+            <button type="button" data-insert="{{ v }}">Insert {{ v }}</button>
+            {% for c in cols %}<button type="button" data-insert="{{ c }}">{{ c }}</button>{% endfor %}
+        </details>
+        {% endfor %}
+    </nav>
+    <div class="main-col">
+        <form hx-post="{{ url_for('.run', slug=d.slug) }}" hx-target="#result" hx-indicator="#busy" hx-sync="this:replace" action="{{ url_for('.run', slug=d.slug) }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="editor">
+                <pre aria-hidden="true"><code></code></pre>
+                <textarea name="sql" aria-label="SQL query" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" rows="9">{{ start }}</textarea>
+            </div>
+            <div class="editor-bar">
+                <button type="submit" class="primary">Run</button>
+                <span class="muted keys"><kbd>Ctrl</kbd> or <kbd>⌘</kbd> + <kbd>Enter</kbd> runs it. This is SQLite, read-only.</span>
+                <span id="busy" class="htmx-indicator">Running</span>
+                <drop-down align="end"><button type="button" class="quiet" data-history>Earlier queries</button><div data-history-list></div></drop-down>
+            </div>
+        </form>
+        <div id="result" aria-live="polite"></div>
+    </div>
+</sql-editor>
+{% endblock %}

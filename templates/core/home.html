@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}New dataset{% endblock %}
+{% macro number(name, label, help="", step=1, unit="") %}
+{% set low, high = limits[name] %}
+<div class="field">
+    <label for="{{ name }}">{{ label }}</label>
+    <span class="with-unit"><input type="number" id="{{ name }}" name="{{ name }}" value="{{ cfg[name] | int if cfg[name] == cfg[name] | int else cfg[name] }}"
+        min="{{ low }}" max="{{ high }}" step="{{ step }}" required {% if help %}aria-describedby="{{ name }}-help"{% endif %}>{% if unit %}<span>{{ unit }}</span>{% endif %}</span>
+    {% if help %}<small id="{{ name }}-help">{{ help }}</small>{% endif %}
+</div>
+{% endmacro %}
+{% macro check(name, label, help) %}
+<div class="field field-checkbox">
+    <label><input type="checkbox" id="{{ name }}" name="{{ name }}" value="1" {% if cfg[name] %}checked{% endif %}> {{ label }}</label>
+    <small>{{ help }}</small>
+</div>
+{% endmacro %}
+
+{% block content %}
+<form class="maker" method="post" action="{{ url_for('core_bp.make') }}" hx-post="{{ url_for('core_bp.make') }}" hx-target="body" hx-push-url="true">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="maker-settings" hx-post="{{ url_for('core_bp.preview') }}" hx-trigger="change delay:150ms" hx-target="#plan" hx-include="closest form"
+         hx-sync="this:replace" hx-push-url="false">
+        <h1>New dataset</h1>
+        <p class="lead">Set up a warehouse. A simulated crew runs it day by day, and you get every item, order and stock movement as SQL.</p>
+
+        <nav class="sizes" hx-boost="false" aria-label="Start from a size">
+            {% for key, p in presets.items() %}
+            <a href="{{ url_for('core_bp.home', preset=key) }}" {% if preset == key %}aria-current="true"{% endif %}>
+                <strong>{{ p.label }}</strong> <span>{{ p.about }}</span>
+            </a>
+            {% endfor %}
+        </nav>
+
+        <div class="field">
+            <label for="name">Name</label>
+            <input id="name" name="name" value="{{ cfg.name }}" maxlength="60" required>
+        </div>
+
+        <fieldset>
+            <legend>Building</legend>
+            <div class="grid">
+                {{ number("aisles", "Aisles") }}
+                {{ number("bins_per_aisle", "Bins per aisle") }}
+                {{ number("levels", "Levels") }}
+                {{ number("blocked_pct", "Blocked locations", step="0.5", unit="%") }}
+            </div>
+            {{ check("irregular_aisles", "Irregular aisles", "Some are shorter, some start later, and one is closed in bigger buildings. Edit each aisle in the floor plan.") }}
+        </fieldset>
+
+        <fieldset>
+            <legend>Business</legend>
+            <div class="grid">
+                {{ number("clients", "Clients") }}
+                {{ number("skus", "SKUs") }}
+                {{ number("orders_per_day", "Orders per day") }}
+                {{ number("fill_pct", "Racking in use", step="1", unit="%") }}
+                {{ number("days", "Days") }}
+                <div class="field">
+                    <label for="start_date">First day</label>
+                    <input type="date" id="start_date" name="start_date" value="{{ cfg.start_date }}" required>
+                </div>
+            </div>
+        </fieldset>
+
+        <details {% if cfg.staffing != "normal" or cfg.mistakes != "typical" or cfg.messy %}open{% endif %}>
+            <summary>How well it runs</summary>
+            <div class="grid">
+                <div class="field">
+                    <label for="staffing">Staffing</label>
+                    <select id="staffing" name="staffing">
+                        {% for v, text in [("lean", "Lean: orders run late"), ("normal", "Normal"), ("generous", "Generous: plenty of spare time")] %}
+                        <option value="{{ v }}" {% if cfg.staffing == v %}selected{% endif %}>{{ text }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="mistakes">Mistakes</label>
+                    <select id="mistakes" name="mistakes">
+                        {% for v, text in [("few", "Few"), ("typical", "Typical"), ("many", "Many")] %}
+                        <option value="{{ v }}" {% if cfg.mistakes == v %}selected{% endif %}>{{ text }}</option>
+                        {% endfor %}
+                    </select>
+                    <small>Count differences, short deliveries and damage.</small>
+                </div>
+                {{ number("growth_pct", "Growth over the period", unit="%") }}
+                {{ number("seed", "Seed", "Same settings and seed, same data. Share it with a class.") }}
+            </div>
+            {{ check("seasonality", "Seasons", "Toys peak in December, paint in spring, office supplies in September.") }}
+            {{ check("messy", "Leave data-entry mistakes", "Missing weights, millimetres typed as centimetres, inconsistent names. For cleaning practice. Stock still adds up.") }}
+        </details>
+    </div>
+
+    <div class="maker-plan">
+        <div id="plan">{% include "core/_plan.html" %}</div>
+        <div class="maker-go">
+            <button type="submit" >Generate dataset</button>
+        </div>
+    </div>
+</form>
+{% endblock %}

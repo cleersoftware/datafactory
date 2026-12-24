@@ -1,0 +1,23 @@
+{# Title and tabs of one dataset. Set `tab` before including. #}
+<header class="dataset-head">
+    <h1>{{ d.name }}</h1>
+    <drop-down align="end">
+        <button type="button" class="primary" icon="download">Download</button>
+        <div>
+            <a href="{{ url_for('datasets_bp.download', slug=d.slug, kind='sqlite3') }}" hx-boost="false" download>SQLite file (.sqlite3)</a>
+            <a href="{{ url_for('datasets_bp.download', slug=d.slug, kind='postgres.sql') }}" hx-boost="false" download>SQL script for PostgreSQL</a>
+            <a href="{{ url_for('datasets_bp.download', slug=d.slug, kind='mysql.sql') }}" hx-boost="false" download>SQL script for MySQL</a>
+            <a href="{{ url_for('datasets_bp.download', slug=d.slug, kind='sqlite.sql') }}" hx-boost="false" download>SQL script for SQLite</a>
+            <a href="{{ url_for('datasets_bp.download', slug=d.slug, kind='csv.zip') }}" hx-boost="false" download>CSV files (.zip)</a>
+        </div>
+    </drop-down>
+</header>
+<nav class="tabs" aria-label="{{ d.name }}">
+    {% for key, text, url in [
+        ("overview", "Overview", url_for("datasets_bp.overview", slug=d.slug)),
+        ("tables", "Tables", url_for("datasets_bp.table", slug=d.slug)),
+        ("map", "Floor plan", url_for("datasets_bp.floor_plan", slug=d.slug)),
+        ("sql", "SQL", url_for("datasets_bp.sql", slug=d.slug)),
+        ("connect", "Connect", url_for("datasets_bp.connect", slug=d.slug)),
+    ] %}<a href="{{ url }}" {% if tab == key %}aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}
+</nav>

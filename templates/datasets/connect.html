@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Connect to {{ d.name }}{% endblock %}
+{% macro snippet(code, lang) %}<div class="snippet"><pre><code>{{ code | trim }}</code></pre><button type="button" class="quiet" data-copy="{{ code | trim }}">Copy</button></div>{% endmacro %}
+{% block content %}
+{% set tab = "connect" %}{% include "datasets/_head.html" %}
+{% set api = base ~ "/api/" ~ d.slug %}
+<p class="lead">While {{ app_name }} is running, other programs on this computer can read the data from a link. Nothing to install, no password.</p>
+<div class="prose">
+<h2>pandas, a table in one line</h2>
+{{ snippet('import pandas as pd
+
+items = pd.read_csv("' ~ api ~ '/items.csv")
+print(items.head())') }}
+<p>Every table and view works this way. Add <code>?limit=1000&amp;offset=0</code> for a part of it. Write <code>latest</code> instead of <code>{{ d.slug }}</code> to always get your newest dataset.</p>
+
+<h2>Python, any query</h2>
+{{ snippet('import json
+from urllib.request import Request, urlopen
+
+sql = "SELECT zone, COUNT(*) AS locations FROM locations GROUP BY zone"
+request = Request("' ~ api ~ '/query.json",
+                  data=json.dumps({"sql": sql}).encode(),
+                  headers={"Content-Type": "application/json"})
+print(json.load(urlopen(request))["rows"])') }}
+
+<h2>Python, straight from the file</h2>
+<p>The fastest way on this computer, and it works when {{ app_name }} is closed.</p>
+{{ snippet('import sqlite3
+import pandas as pd
+
+con = sqlite3.connect(r"' ~ d.path ~ '")
+picks = pd.read_sql("SELECT * FROM v_transactions WHERE transaction_type = \'PICK\'", con)
+print(len(picks))') }}
+<p>Deleting the dataset here removes this file. Download a copy if you want to write to it.</p>
+
+<h2>Excel and Power BI</h2>
+<p>Choose Get Data, From Web, and paste a table link:</p>
+{{ snippet(api ~ '/orders.csv') }}
+
+<h2>R</h2>
+{{ snippet('orders <- read.csv("' ~ api ~ '/orders.csv")
+summary(orders)') }}
+
+<h2>PostgreSQL and MySQL</h2>
+<p>Download the SQL script from the menu above, then load it into an empty database:</p>
+{{ snippet('createdb practice
+psql -d practice -f ' ~ d.slug ~ '-postgres.sql') }}
+{{ snippet('mysql -e "CREATE DATABASE practice"
+mysql practice < ' ~ d.slug ~ '-mysql.sql') }}
+
+<h2>All links</h2>
+<table class="links">
+    <tbody>
+    <tr><td><code>{{ base }}/api/datasets</code></td><td>Every dataset, with row counts and settings</td></tr>
+    <tr><td><code>{{ api }}/tables</code></td><td>Tables, columns and what they mean</td></tr>
+    <tr><td><code>{{ api }}/orders.csv</code></td><td>A whole table as CSV</td></tr>
+    <tr><td><code>{{ api }}/orders.json?limit=100</code></td><td>Rows as JSON, 1,000 unless you say otherwise</td></tr>
+    <tr><td><code>{{ api }}/query.csv?sql=SELECT…</code></td><td>The result of a query. Also <code>.json</code>, also as POST</td></tr>
+    <tr><td><code>{{ api }}/dataset.sqlite3</code></td><td>The file itself</td></tr>
+    </tbody>
+</table>
+</div>
+{% endblock %}

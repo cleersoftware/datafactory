@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "macros.html" import render_form %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<section class="narrow">
+    <h1>Account</h1>
+    <p>{{ current_user.username }} · {{ current_user.email }}</p>
+
+    <h2>Change password</h2>
+    {{ render_form(password_form, url_for('auth_bp.change_password')) }}
+
+    <h2>Delete account</h2>
+    <p>Your account is disabled immediately and removed after 30 days.</p>
+    {{ render_form(delete_form, url_for('auth_bp.delete_account')) }}
+</section>
+{% endblock %}

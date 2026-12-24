@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% from "macros.html" import render_form %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="narrow">
+    <h1>Create account</h1>
+    {{ render_form(form, url_for('auth_bp.register', next=request.args.get('next', ''))) }}
+    <p>Already have an account? <a href="{{ url_for('auth_bp.login') }}">Log in</a></p>
+</section>
+{% endblock %}

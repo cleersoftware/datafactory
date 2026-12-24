@@ -1,0 +1,93 @@
+{#
+  Skeleton macros. They output plain, semantic HTML with a few class names
+  you can style however you like.
+
+  {% from "macros.html" import render_form, field, sort_link, pagination %}
+#}
+
+{% macro field(f) -%}
+{% if f.kind == "hidden" %}
+<input type="hidden" name="{{ f.name }}" value="{{ f.display_value }}">
+{% elif f.kind == "checkbox" %}
+<div class="field field-checkbox{% if f.error %} has-error{% endif %}">
+    <label>
+        <input type="checkbox" id="{{ f.id }}" name="{{ f.name }}" value="1" {% if f.value %}checked{% endif %}
+               {% if f.required %}required{% endif %} {{ f.attrs | xmlattr }}>
+        {{ f.label }}
+    </label>
+    {% if f.help %}<small>{{ f.help }}</small>{% endif %}
+    {% if f.error %}<small class="error" role="alert">{{ f.error }}</small>{% endif %}
+</div>
+{% else %}
+<div class="field{% if f.error %} has-error{% endif %}">
+    <label for="{{ f.id }}">{{ f.label }}{% if f.required %} <span aria-hidden="true">*</span>{% endif %}</label>
+    {% if f.kind == "select" %}
+    <select id="{{ f.id }}" name="{{ f.name }}" {% if f.multiple %}multiple{% endif %} {% if f.required %}required{% endif %}
+            {% if f.error %}aria-invalid="true"{% endif %} {{ f.attrs | xmlattr }}>
+        {% if not f.multiple %}<option value="">{{ f.blank }}</option>{% endif %}
+        {% for value, text in f.options %}
+        <option value="{{ value }}" {% if f.is_selected(value) %}selected{% endif %}>{{ text }}</option>
+        {% endfor %}
+    </select>
+    {% elif f.kind == "textarea" %}
+    <textarea id="{{ f.id }}" name="{{ f.name }}" rows="{{ f.rows }}" {% if f.required %}required{% endif %}
+              {% if f.max_length %}maxlength="{{ f.max_length }}"{% endif %}
+              {% if f.placeholder %}placeholder="{{ f.placeholder }}"{% endif %}
+              {% if f.error %}aria-invalid="true"{% endif %} {{ f.attrs | xmlattr }}>{{ f.display_value }}</textarea>
+    {% elif f.kind == "file" %}
+    <input type="file" id="{{ f.id }}" name="{{ f.name }}" {% if f.accept %}accept="{{ f.accept }}"{% endif %}
+           {% if f.required %}required{% endif %} {{ f.attrs | xmlattr }}>
+    {% else %}
+    <input type="{{ f.type }}" id="{{ f.id }}" name="{{ f.name }}"
+           {% if f.type != "password" %}value="{{ f.display_value }}"{% endif %}
+           {% if f.required %}required{% endif %}
+           {% if f.min_length %}minlength="{{ f.min_length }}"{% endif %}
+           {% if f.max_length %}maxlength="{{ f.max_length }}"{% endif %}
+           {% if f.step %}step="{{ f.step }}"{% endif %}
+           {% if f.placeholder %}placeholder="{{ f.placeholder }}"{% endif %}
+           {% if f.autocomplete %}autocomplete="{{ f.autocomplete }}"{% endif %}
+           {% if f.error %}aria-invalid="true"{% endif %} {{ f.attrs | xmlattr }}>
+    {% endif %}
+    {% if f.help %}<small>{{ f.help }}</small>{% endif %}
+    {% if f.error %}<small class="error" role="alert">{{ f.error }}</small>{% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro render_form(form, action="", method="post", cancel=None) -%}
+<form method="{{ method }}" action="{{ action }}" class="form" {% if form.multipart %}enctype="multipart/form-data"{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if form.error %}<p class="form-error" role="alert">{{ form.error }}</p>{% endif %}
+    {% for f in form %}{{ field(f) }}{% endfor %}
+    {{ caller() if caller }}
+    <div class="form-actions">
+        <button type="submit">{{ form.submit }}</button>
+        {% if cancel %}<a href="{{ cancel }}">Cancel</a>{% endif %}
+    </div>
+</form>
+{%- endmacro %}
+
+{% macro sort_link(name, text=None) -%}
+{% set current = request.args.get("sort", "") %}
+{% set next = "-" ~ name if current == name else name %}
+{% set args = dict(request.view_args or {}, **request.args.to_dict()) %}{% set _ = args.update(sort=next, page=1) %}
+<a href="{{ url_for(request.endpoint, **args) }}"
+   {% if current.lstrip("-") == name %}aria-sort="{{ 'descending' if current.startswith('-') else 'ascending' }}"{% endif %}>
+    {{ text or (name | label) }}
+</a>
+{%- endmacro %}
+
+{% macro pagination(page) -%}
+{% if page.pages > 1 %}
+{% set args = dict(request.view_args or {}, **request.args.to_dict()) %}
+<nav class="pagination" aria-label="Pagination">
+    {% if page.has_prev %}{% set _ = args.update(page=page.prev_num) %}
+    <a href="{{ url_for(request.endpoint, **args) }}" rel="prev">Previous</a>
+    {% endif %}
+    <span>Page {{ page.page }} of {{ page.pages }} · {{ page.total }} total</span>
+    {% if page.has_next %}{% set _ = args.update(page=page.next_num) %}
+    <a href="{{ url_for(request.endpoint, **args) }}" rel="next">Next</a>
+    {% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}

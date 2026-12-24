@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Datasets{% endblock %}
+{% block content %}
+<header class="dataset-head">
+    <h1>Datasets</h1>
+    <a role="button" class="primary" href="{{ url_for('core_bp.home') }}" icon="plus">New dataset</a>
+</header>
+{% if datasets %}
+<div class="table-wrap">
+<table>
+    <thead><tr><th>Name</th><th>Period</th><th class="num">Transactions</th><th class="num">Orders</th><th class="num">Size</th><th></th></tr></thead>
+    <tbody>
+    {% for d in datasets %}
+    <tr>
+        <td><a class="strong" href="{{ url_for('.overview', slug=d.slug) }}">{{ d.name }}</a></td>
+        <td>{{ d.first_day }} to {{ d.last_moment[:10] }}</td>
+        <td class="num">{{ d.rows.transactions | number }}</td>
+        <td class="num">{{ d.rows.orders | number }}</td>
+        <td class="num">{{ d.size | filesize }}</td>
+        <td class="actions"><a href="{{ url_for('.download', slug=d.slug, kind='sqlite3') }}" hx-boost="false" download icon="download">SQLite file</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<div class="empty">
+    <p>Nothing here yet. A small warehouse takes about a second to make.</p>
+    <a role="button" class="primary" href="{{ url_for('core_bp.home', preset='small') }}">Set up a small one</a>
+</div>
+{% endif %}
+{% endblock %}

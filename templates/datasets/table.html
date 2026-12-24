@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} in {{ d.name }}{% endblock %}
+{% macro link(text) %}{% set args = dict(q=q, column=column, sort=sort, page=page) %}{% set _ = args.update(kwargs) %}<a href="{{ url_for('.table', slug=d.slug, name=name, **args) }}">{{ text }}</a>{% endmacro %}
+{% block content %}
+{% set tab = "tables" %}{% include "datasets/_head.html" %}
+<div class="with-side">
+    <nav class="side" aria-label="Tables">
+        {% for t in tables %}<a href="{{ url_for('.table', slug=d.slug, name=t.name) }}" {% if t.name == name %}aria-current="page"{% endif %}>{{ t.name }} <span>{{ d.rows[t.name] | compact if t.name in d.rows else "" }}</span></a>{% endfor %}
+        <h2>Views</h2>
+        {% for v in views %}<a href="{{ url_for('.table', slug=d.slug, name=v) }}" {% if v == name %}aria-current="page"{% endif %}>{{ v }}</a>{% endfor %}
+    </nav>
+    <div class="main-col">
+        <p class="lead">{{ about }}</p>
+        <form class="filter" method="get" action="{{ url_for('.table', slug=d.slug, name=name) }}">
+            <label for="column">Where</label>
+            <select id="column" name="column">{% for c in columns %}<option {% if c[0] == column %}selected{% endif %}>{{ c[0] }}</option>{% endfor %}</select>
+            <label for="q">contains</label>
+            <input id="q" name="q" value="{{ q }}" type="search">
+            <button class="quiet">Filter</button>
+            <span class="count">{{ total | number }} {{ "row" | pluralize(total) }}</span>
+        </form>
+        <div class="scroll data" tabindex="0" role="region" aria-label="{{ name }}">
+        <table>
+            <thead><tr>{% for c in columns %}<th {% if c[1] %}title="{{ c[1] }}"{% endif %} {% if sort.lstrip('-') == c[0] %}aria-sort="{{ 'descending' if sort.startswith('-') else 'ascending' }}"{% endif %}>{{ link(c[0], sort=("-" ~ c[0]) if sort == c[0] else c[0], page=1) }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for r in rows %}<tr>{% for v in r.values() %}<td {% if v is number %}class="num"{% endif %}>{% if v is none %}<span class="null">empty</span>{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% if not rows %}<p class="empty">No rows where {{ column }} contains “{{ q }}”.</p>{% endif %}
+        {% if pages > 1 %}
+        <nav class="pagination" aria-label="Pages">
+            {% if page > 1 %}{{ link("Previous", page=page - 1) }}{% endif %}
+            <span>Page {{ page | number }} of {{ pages | number }}</span>
+            {% if page < pages %}{{ link("Next", page=page + 1) }}{% endif %}
+        </nav>
+        {% endif %}
+        {% if columns[0][1] %}
+        <details class="dictionary">
+            <summary>What the columns mean</summary>
+            <dl>{% for c in columns %}<div><dt><code>{{ c[0] }}</code></dt><dd>{{ c[1] }}</dd></div>{% endfor %}</dl>
+        </details>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

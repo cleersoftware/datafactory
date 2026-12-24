@@ -1,0 +1,23 @@
+{% if missing %}
+<p class="form-error" role="alert">There is no location {{ missing }}. Codes look like 001-01-0009.</p>
+{% else %}
+<section class="location">
+    <h2 class="label">{{ l.location_code }}</h2>
+    <p>{{ l.location_type | capitalize }} location in the {{ l.zone | lower }} zone{% if l.width_cm %}, {{ l.width_cm }} x {{ l.depth_cm }}{% if l.height_cm %} x {{ l.height_cm }}{% endif %} cm{% endif %}{% if l.max_weight_kg %}, up to {{ l.max_weight_kg | number }} kg{% endif %}.
+        {% if l.is_blocked %}<span class="pill bad">Blocked: {{ l.block_reason | lower | replace("_", " ") }}</span>{% endif %}</p>
+    {% if home and not stock %}<p>Pick location of {{ home[0].sku }}, {{ home[0].sku_name }}. It's empty right now.</p>{% endif %}
+    {% if stock %}
+    <div class="table-wrap"><table>
+        <thead><tr><th>SKU</th><th>Name</th><th>Client</th><th>Lot</th><th>Expires</th><th class="num">Units</th></tr></thead>
+        <tbody>{% for r in stock %}<tr><td>{{ r.sku }}</td><td>{{ r.sku_name }}</td><td>{{ r.client_name }}</td><td>{{ r.lot_number or "" }}</td><td>{{ r.expiry_date or "" }}</td><td class="num">{{ r.quantity | number }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% elif not home %}<p>Empty.</p>{% endif %}
+    {% if log %}
+    <h3>Last movements</h3>
+    <div class="table-wrap"><table>
+        <thead><tr><th>When</th><th>What</th><th>SKU</th><th>From</th><th>To</th><th class="num">Units</th><th>Who</th></tr></thead>
+        <tbody>{% for r in log %}<tr><td>{{ r.transaction_at }}</td><td>{{ r.transaction_type | capitalize }}</td><td>{{ r.sku }}</td><td>{{ r.from_location or "" }}</td><td>{{ r.to_location or "" }}</td><td class="num">{{ r.quantity | number }}</td><td>{{ r.username }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+</section>
+{% endif %}

@@ -1,0 +1,19 @@
+<section class="job" id="job" {% if job.state == "running" %}hx-get="{{ url_for('datasets_bp.job', job_id=job.id) }}" hx-trigger="load delay:400ms" hx-swap="outerHTML"{% endif %}>
+    {% if job.state == "running" %}
+    <h1>Making {{ job.name }}</h1>
+    <progress value="{{ job.share }}" max="1" aria-label="Progress">{{ (job.share * 100) | int }}%</progress>
+    <p>{{ job.text }}</p>
+    <form method="post" action="{{ url_for('datasets_bp.stop', job_id=job.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="quiet">Stop</button>
+    </form>
+    {% elif job.state == "stopped" %}
+    <h1>Stopped</h1>
+    <p>Nothing was saved.</p>
+    <a role="button" class="primary" href="{{ url_for('core_bp.home') }}">Back to the settings</a>
+    {% else %}
+    <h1>{{ job.name }} could not be made</h1>
+    <p>{{ job.error }}</p>
+    <a role="button" class="primary" href="{{ url_for('core_bp.home') }}">Change the settings</a>
+    {% endif %}
+</section>
