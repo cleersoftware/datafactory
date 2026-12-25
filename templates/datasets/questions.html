@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Questions about {{ d.name }}{% endblock %}
+{% macro link(text) %}{% set args = dict(level=level or none, topic=topic or none, show=show or none) %}{% set _ = args.update(kwargs) %}{{ url_for(".questions", slug=d.slug, **args) }}{% endmacro %}
+{% block content %}
+{% set tab = "questions" %}{% include "datasets/_head.html" %}
+<div class="solved-line">
+    <span id="solved-count">{{ solved }} of {{ total }} solved</span>
+    {% if solved %}<button type="button" class="quiet" data-open="reset">Start over</button>{% endif %}
+</div>
+<progress id="solved-bar" value="{{ solved }}" max="{{ total }}" aria-label="Questions solved"></progress>
+
+<nav class="levels" aria-label="Difficulty">
+    <a href="{{ link('', level=none) }}" {% if not level %}aria-current="true"{% endif %}>All levels</a>
+    {% for n, name, got, all in counts if all %}
+    <a href="{{ link('', level=n) }}" {% if level == n %}aria-current="true"{% endif %}>{{ name }} <span>{{ got }}/{{ all }}</span></a>
+    {% endfor %}
+</nav>
+<form class="filter" method="get" action="{{ url_for('.questions', slug=d.slug) }}" hx-get="{{ url_for('.questions', slug=d.slug) }}" hx-trigger="change" hx-target="body" hx-push-url="true">
+    {% if level %}<input type="hidden" name="level" value="{{ level }}">{% endif %}
+    <label for="topic">About</label>
+    <select id="topic" name="topic"><option value="">everything</option>{% for t in topics %}<option value="{{ t }}" {% if t == topic %}selected{% endif %}>{{ t | lower }}</option>{% endfor %}</select>
+    <label for="show">Show</label>
+    <select id="show" name="show">{% for v, text in [("", "all"), ("todo", "still open"), ("solved", "solved")] %}<option value="{{ v }}" {% if v == show %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+    <noscript><button class="quiet">Show</button></noscript>
+</form>
+
+{% for q in found %}{% with state = done.get(q.id) %}{% include "datasets/_question.html" %}{% endwith %}
+{% else %}<p class="empty">{% if show == "todo" %}Nothing left here. Everything in this selection is solved.{% elif show == "solved" %}Nothing solved here yet.{% else %}No questions match.{% endif %}</p>{% endfor %}
+
+{% if pages > 1 %}
+<nav class="pagination" aria-label="Pages">
+    {% if page > 1 %}<a href="{{ link('', page=page - 1) }}">Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ link('', page=page + 1) }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+<dialog id="reset">
+    <h2>Start over?</h2>
+    <p>All ticks and answers for this dataset are cleared.</p>
+    <form method="post" action="{{ url_for('.reset_questions', slug=d.slug) }}" class="row-actions">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="primary danger">Start over</button>
+        <button type="button" class="quiet" data-close>Keep my answers</button>
+    </form>
+</dialog>
+{% endblock %}

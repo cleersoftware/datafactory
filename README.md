@@ -67,6 +67,7 @@ python -m warehouse check practice.sqlite3
 - **Download** one SQLite file, a SQL script for PostgreSQL, MySQL/MariaDB or SQLite, or a zip of CSV files.
 - **Query** in the SQL page, with a schema list, charts and CSV export. It is read-only, so nobody can break anything.
 - **See** the building from above and from the front, coloured by picks, stock, zone or blocked locations.
+- **Practise** on the Questions tab: about 160 questions in five levels, from counting rows to several CTEs. They ask about real orders, people and days in your dataset, tick off when you get them right, and open next to the SQL editor.
 - **Connect** from Python, R, Excel or Power BI while it runs:
 
 ```python
@@ -107,6 +108,7 @@ Things to know: "now" is the last moment in the data, not today. That last day s
 - `warehouse/config.py`: settings, limits and the ready-made sizes.
 - `warehouse/schema.py`: every table and column. The files, dictionary and SQL page follow it.
 - `warehouse/simulate.py`: how the warehouse works.
+- `warehouse/questions.py`: the practice questions. Copy a block to add one.
 - `blueprints/`, `templates/`, `static/`: the web app, made with [Lombik](https://pypi.org/project/lombik/).
 
 After changing the simulator, run `python -m warehouse check <file>`. It replays the log and checks 18 rules.

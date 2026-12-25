@@ -7,6 +7,7 @@ from flask import Response, abort, current_app, jsonify, make_response, redirect
 from application.flash import Flash
 from application.responses import redirect_to
 from warehouse import export, schema
+from warehouse import questions as bank
 
 from . import datasets_bp, services
 
@@ -150,10 +151,14 @@ def location(slug, code):
 # ---------------------------------------------------------------- SQL
 @datasets_bp.get("/<slug>/sql")
 def sql(slug):
-    start = request.args.get("sql") or ("SELECT transaction_type, COUNT(*) AS transactions, SUM(quantity) AS units\n"
+    question = find_question(slug, request.args["question"]) if request.args.get("question") else None
+    start = request.args.get("sql") or ("" if question else"SELECT transaction_type, COUNT(*) AS transactions, SUM(quantity) AS units\n"
                                         "FROM transactions\nGROUP BY transaction_type\nORDER BY transactions DESC")
+    done = services.progress(slug) if question else {}
     views = {name: list(services.select(slug, f"SELECT * FROM {name} LIMIT 1")[0]) for name in schema.VIEWS}
-    return render_template("datasets/sql.html", d=services.one(slug), tables=schema.TABLES, views=views, start=start)
+    return render_template("datasets/sql.html", d=services.one(slug), tables=schema.TABLES, views=views, start=start, q=question,
+                           state=done.get(question["id"]) if question else None, following=next_question(slug, question, done) if question else None,
+                           levels=bank.LEVELS)
 
 
 @datasets_bp.post("/<slug>/sql/run")
@@ -183,6 +188,68 @@ def rows_as_csv(data):
     writer.writerow(data["columns"])
     writer.writerows(data["rows"])
     return buffer.getvalue()
+
+
+# ---------------------------------------------------------------- questions
+QUESTIONS_PER_PAGE = 15
+
+
+def find_question(slug, key):
+    return next((x for x in services.questions(slug) if x["id"] == key), None) or abort(404, "That question isn't part of this dataset.")
+
+
+def next_question(slug, question, done):
+    """The next one that is still open, starting again from the top at the end."""
+    todo = [x for x in services.questions(slug) if x["id"] != question["id"] and not done.get(x["id"], {}).get("solved")]
+    return next((x for x in todo if x["number"] > question["number"]), todo[0] if todo else None)
+
+
+@datasets_bp.get("/<slug>/questions")
+def questions(slug):
+    d, everything, done = services.one(slug), services.questions(slug), services.progress(slug)
+    solved = {key for key, entry in done.items() if entry["solved"]}
+    level, topic, show = request.args.get("level", 0, int), request.args.get("topic", ""), request.args.get("show", "")
+    found = [x for x in everything if (not level or x["level"] == level) and (not topic or x["topic"] == topic)
+             and (show != "todo" or x["id"] not in solved) and (show != "solved" or x["id"] in solved)]
+    pages = max(1, -(-len(found) // QUESTIONS_PER_PAGE))
+    page = min(max(1, request.args.get("page", 1, int)), pages)
+    counts = [(n, name, sum(x["level"] == n and x["id"] in solved for x in everything), sum(x["level"] == n for x in everything))
+              for n, name in enumerate(bank.LEVELS, 1)]
+    return render_template("datasets/questions.html", d=d, found=found[(page - 1) * QUESTIONS_PER_PAGE:page * QUESTIONS_PER_PAGE], done=done,
+                           counts=counts, solved=sum(x["id"] in solved for x in everything), total=len(everything), level=level, topic=topic,
+                           show=show, page=page, pages=pages, topics=bank.TOPICS, levels=bank.LEVELS)
+
+
+@datasets_bp.post("/<slug>/questions/<key>")
+def answer(slug, key):
+    question = find_question(slug, key)
+    given = [request.form.get(f"f{n}", "").strip()[:200] for n in range(len(question["fields"]))]
+    done = services.progress(slug)
+    if all(given):
+        done[key] = services.check_answer(slug, question, given)
+        note = ""
+    else:
+        note = "Fill in every box first." if len(given) > 1 else "Type an answer first."
+    everything = services.questions(slug)
+    in_editor = bool(request.form.get("in_editor"))
+    return render_template("datasets/_question.html", d={"slug": slug}, q=question, state=done.get(key), note=note, typed=given, in_editor=in_editor,
+                           following=next_question(slug, question, done) if in_editor else None, levels=bank.LEVELS, fresh=True,
+                           solved=sum(bool(done.get(x["id"], {}).get("solved")) for x in everything), total=len(everything))
+
+
+@datasets_bp.get("/<slug>/questions/<key>/solution")
+def solution(slug, key):
+    """One way to write it. Only after a try, so nobody opens it by accident."""
+    if not services.progress(slug).get(key):
+        abort(403, "Try an answer first.")
+    return render_template("datasets/_solution.html", sql=find_question(slug, key)["sql"], slug=slug)
+
+
+@datasets_bp.post("/<slug>/questions/reset")
+def reset_questions(slug):
+    services.save_progress(slug, {})
+    Flash.ok("All questions are open again.")
+    return redirect_to(url_for(".questions", slug=slug))
 
 
 # ---------------------------------------------------------------- getting the data out

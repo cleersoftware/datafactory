@@ -1,0 +1,34 @@
+{# One question with its answer boxes. On the Questions tab and above the SQL editor (in_editor). #}
+{% set ok = state and state.solved %}
+<article class="question{% if ok %} solved{% endif %}" id="q-{{ q.id }}">
+    <div class="question-number">{% if ok %}<span icon="check" role="img" aria-label="Solved"></span>{% else %}{{ q.number }}{% endif %}</div>
+    <div class="question-body">
+        <p class="question-kind">{% if in_editor or ok %}Question {{ q.number }}, {% endif %}{{ levels[q.level - 1] | lower if in_editor or ok else levels[q.level - 1] }}, {{ q.topic | lower }}</p>
+        <p class="question-ask">{{ q.ask }}</p>
+        <form hx-post="{{ url_for('datasets_bp.answer', slug=d.slug, key=q.id) }}" hx-target="#q-{{ q.id }}" hx-swap="outerHTML" hx-push-url="false" action="{{ url_for('datasets_bp.answer', slug=d.slug, key=q.id) }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if in_editor %}<input type="hidden" name="in_editor" value="1">{% endif %}
+            {% for f in q.fields %}
+            {% set n = loop.index0 %}
+            {% set mark = state.marks[n] if state and not note else none %}
+            {% set value = typed[n] if note else state.given[n] if state else "" %}
+            <div class="field{% if mark == true %} good{% elif mark == false %} wrong{% endif %}">
+                <label for="{{ q.id }}-{{ n }}">{{ f.label }}{% if mark == false %}<span class="wrong-note"> (not right)</span>{% endif %}</label>
+                <input id="{{ q.id }}-{{ n }}" name="f{{ n }}" value="{{ value }}" autocomplete="off" maxlength="200" {% if ok %}readonly{% endif %}
+                       {% if f.kind == "date" %}placeholder="2026-01-31"{% elif f.kind == "time" %}placeholder="14:05"{% endif %}>
+            </div>
+            {% endfor %}
+            {% if not ok %}<button type="submit" class="quiet check">Check</button>{% endif %}
+        </form>
+        <p class="question-note" role="status">{% if note %}{{ note }}{% elif ok %}{% if fresh %}Correct.{% endif %}{% elif state %}Not right yet. {{ state.tries }} {{ "try" if state.tries == 1 else "tries" }} so far.{% endif %}</p>
+        <div class="question-help">
+            {% if in_editor %}
+                {% if following %}<a class="next" href="{{ url_for('datasets_bp.sql', slug=d.slug, question=following.id) }}">Next question</a>{% else %}<a href="{{ url_for('datasets_bp.questions', slug=d.slug) }}">All done. Back to the list</a>{% endif %}
+            {% else %}<a href="{{ url_for('datasets_bp.sql', slug=d.slug, question=q.id) }}">Work it out in SQL</a>{% endif %}
+            {% if not ok %}<details><summary>Hint</summary><p>{{ q.hint }}</p></details>{% endif %}
+            {% if state %}<details hx-get="{{ url_for('datasets_bp.solution', slug=d.slug, key=q.id) }}" hx-trigger="toggle once" hx-target="find .solution" hx-push-url="false"><summary>Show a solution</summary><div class="solution"></div></details>{% endif %}
+        </div>
+    </div>
+</article>
+{% if fresh and not in_editor %}<span id="solved-count" hx-swap-oob="true">{{ solved }} of {{ total }} solved</span>
+<progress id="solved-bar" hx-swap-oob="true" value="{{ solved }}" max="{{ total }}" aria-label="Questions solved"></progress>{% endif %}

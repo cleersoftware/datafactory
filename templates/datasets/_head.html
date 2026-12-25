@@ -18,6 +18,7 @@
         ("tables", "Tables", url_for("datasets_bp.table", slug=d.slug)),
         ("map", "Floor plan", url_for("datasets_bp.floor_plan", slug=d.slug)),
         ("sql", "SQL", url_for("datasets_bp.sql", slug=d.slug)),
+        ("questions", "Questions", url_for("datasets_bp.questions", slug=d.slug)),
         ("connect", "Connect", url_for("datasets_bp.connect", slug=d.slug)),
     ] %}<a href="{{ url }}" {% if tab == key %}aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}
 </nav>

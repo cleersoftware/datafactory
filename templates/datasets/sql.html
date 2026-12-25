@@ -2,7 +2,7 @@
 {% block title %}SQL on {{ d.name }}{% endblock %}
 {% block content %}
 {% set tab = "sql" %}{% include "datasets/_head.html" %}
-<sql-editor class="with-side" store="{{ d.slug }}" {% if request.args.sql %}fresh{% endif %}>
+<sql-editor class="with-side" store="{{ d.slug }}{% if q %}-{{ q.id }}{% endif %}" {% if request.args.sql %}fresh{% endif %}>
     <nav class="side schema" aria-label="Tables and columns">
         <p class="side-help">Click a name to insert it.</p>
         {% for t in tables %}
@@ -20,6 +20,7 @@
         {% endfor %}
     </nav>
     <div class="main-col">
+        {% if q %}{% with in_editor = true %}{% include "datasets/_question.html" %}{% endwith %}{% endif %}
         <form hx-post="{{ url_for('.run', slug=d.slug) }}" hx-target="#result" hx-indicator="#busy" hx-sync="this:replace" action="{{ url_for('.run', slug=d.slug) }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="editor">

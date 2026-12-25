@@ -12,6 +12,7 @@ from flask import abort, current_app
 
 from application.responses import Result
 from warehouse import Config, generate, schema
+from warehouse import questions as bank
 from warehouse.layout import plan_aisles
 
 SHOWN_ROWS = 1000          # rows shown on the SQL page. Downloads have them all.
@@ -100,6 +101,7 @@ def delete(slug):
     path = path_of(slug)
     path.unlink()
     shutil.rmtree(folder() / ".exports" / path.stem, ignore_errors=True)
+    progress_file(path.stem).unlink(missing_ok=True)
 
 
 def select(slug, sql, params=()):
@@ -125,6 +127,63 @@ def export_file(slug, kind, writer):
         finally:
             part.unlink(missing_ok=True)
     return target
+
+
+# ---------------------------------------------------------------- questions
+QUESTIONS_FILE = "questions-1.json"     # raise the number when questions.py changes, so old lists are made again
+
+
+def write_questions(source, target):
+    con = sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True)
+    try:
+        settings = json.loads(con.execute("SELECT info_value FROM dataset_info WHERE info_key = 'settings'").fetchone()[0])
+        target.write_text(json.dumps(bank.make(con, settings["seed"], settings.get("messy", False))), encoding="utf-8")
+    finally:
+        con.close()
+
+
+def questions(slug):
+    """The questions of a dataset. Made on the first visit, then kept."""
+    return json.loads(export_file(slug, QUESTIONS_FILE, write_questions).read_text(encoding="utf-8"))
+
+
+def progress_file(slug):
+    return Path(current_app.config["SETTINGS_DIR"]) / "progress" / f"{slug}.json"
+
+
+def progress(slug):
+    """What has been answered: {question id: {tries, solved, given}}. Starts over when the dataset is a new one."""
+    try:
+        saved = json.loads(progress_file(slug).read_text(encoding="utf-8"))
+        return saved["answers"] if saved["made"] == one(slug)["created_at"] else {}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def save_progress(slug, answers):
+    file = progress_file(slug)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    part = file.with_suffix(".part")
+    part.write_text(json.dumps({"made": one(slug)["created_at"], "answers": answers}), encoding="utf-8")
+    part.replace(file)
+
+
+def check_answer(slug, question, given):
+    """Compare with the real answer, which is worked out now, from the data. Returns the entry for progress()."""
+    con = connect(path_of(slug))
+    try:
+        row = con.execute(question["sql"]).fetchone()            # not as a dict: two columns may share a name
+    finally:
+        con.close()
+    marks = [bank.right(f["kind"], g, a) for f, g, a in zip(question["fields"], given, row)]
+    with lock:
+        answers = progress(slug)
+        entry = answers.get(question["id"], {"tries": 0, "solved": False})
+        if not entry["solved"]:
+            entry = {"tries": entry["tries"] + 1, "solved": all(marks), "given": given, "marks": marks}
+            answers[question["id"]] = entry
+            save_progress(slug, answers)
+    return entry
 
 
 def theme(choice=None):
@@ -229,14 +288,21 @@ def start(cfg):
     target, logger = folder() / f"{job['slug']}.sqlite3", current_app.logger
     folder().mkdir(parents=True, exist_ok=True)
 
-    def progress(share, text):
+    def report(share, text):
         if job["stop"]:
             raise Stopped
         job.update(share=share, text=text)
 
     def work():
         try:
-            generate(cfg, target, progress)
+            generate(cfg, target, report)
+            job["text"] = "Writing the questions"
+            try:
+                ready = target.parent / ".exports" / target.stem / QUESTIONS_FILE
+                ready.parent.mkdir(parents=True, exist_ok=True)
+                write_questions(target, ready)
+            except (OSError, sqlite3.Error):
+                logger.exception("Questions will be made on the first visit instead")
             job.update(state="done", share=1)
         except Stopped:
             job.update(state="stopped")

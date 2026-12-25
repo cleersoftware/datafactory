@@ -332,3 +332,31 @@ top-menu .lk-top-bar { padding-right: 60px; padding-left: 52px; }
    second one and then skips both, so the menu opens but can't be seen. This says it again without it. */
 .lk-panel.lk-shown { display: flex; flex-direction: column; gap: 2px; }
 .form-error, .empty, .lead, h1 { overflow-wrap: anywhere; }   /* long names wrap instead of widening the page */
+
+/* ---------------------------------------------------------------- questions */
+.solved-line { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.levels { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 30px 0 18px; }
+.levels a { color: var(--muted); padding-bottom: 3px; border-bottom: 1px solid transparent; }
+.levels a:hover { color: var(--accent); text-decoration: none; }
+.levels [aria-current] { color: var(--text); border-color: var(--accent); }
+.levels span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.levels + .filter { margin-bottom: 14px; }
+.question { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 22px 0; border-top: var(--hair) solid var(--line-strong); }
+.question-number { color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 19px; }
+.solved .question-number { color: var(--accent); }
+.question-kind { font-size: 12px; color: var(--muted); }
+.question-ask { font-size: 16px; max-width: 76ch; }
+.question form { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: end; margin-top: 14px; }
+.question .field { width: 190px; }
+.question .check { color: var(--accent); padding: 7px 0; }
+.question .good input { border-color: var(--zone-chilled); }
+.question .wrong input { border-color: var(--danger); }
+.wrong-note { color: var(--danger); }
+.question-note { font-size: 13px; color: var(--muted); }
+.question-note:not(:empty) { margin-top: 10px; }
+.question-help { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.question-help details[open] { flex-basis: 100%; }
+.question-help details p, .question-help pre { margin-top: 8px; max-width: 76ch; }
+.question-help pre { max-width: none; overflow-x: auto; }
+sql-editor .question { border-top: 0; border-bottom: var(--hair) solid var(--line-strong); padding-top: 0; grid-template-columns: minmax(0, 1fr); }
+sql-editor .question-number { display: none; }
